@@ -1,510 +1,77 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF এডিটর</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: "Noto Sans Bengali", system-ui, sans-serif;
-    background: #eef0f3;
-    color: #1f2937;
-  }
-  header {
-    position: sticky; top: 0; z-index: 50;
-    background: #ffffff;
-    border-bottom: 1px solid #d8dce2;
-    padding: 10px 14px;
-  }
-  h1 { font-size: 18px; margin: 0 0 8px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .group { display: flex; gap: 6px; align-items: center; padding-right: 10px; border-right: 1px solid #e3e6ea; }
-  .group:last-child { border-right: 0; }
-  button, .filebtn {
-    font: inherit; font-size: 14px;
-    padding: 7px 12px;
-    border: 1px solid #c5cad2;
-    background: #f7f8fa;
-    border-radius: 6px;
-    cursor: pointer;
-    color: #1f2937;
-  }
-  button:hover, .filebtn:hover { background: #e9ecf1; }
-  button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-  button.save { background: #16a34a; color: #fff; border-color: #16a34a; }
-  button.save:hover { background: #15803d; }
-  button:focus-visible, .filebtn:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
-  .filebtn input { display: none; }
-  label { font-size: 13px; display: flex; align-items: center; gap: 4px; }
-  input[type=color] { width: 30px; height: 28px; padding: 0; border: 1px solid #c5cad2; border-radius: 4px; background: none; }
-  input[type=number] { width: 56px; padding: 5px; font: inherit; font-size: 14px; border: 1px solid #c5cad2; border-radius: 4px; }
-
-  #hidebar { display: none; margin-top: 8px; font-size: 13px; }
-  #hidebar .items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  #hidebar .item { display: flex; gap: 4px; align-items: center; border: 1px solid #d8dce2; border-radius: 6px; padding: 3px 6px; background: #fafafa; }
-  #hidebar .item button { padding: 3px 8px; font-size: 12px; }
-
-  #viewer { padding: 16px 12px 60px; }
-  #empty { text-align: center; color: #6b7280; margin-top: 70px; line-height: 1.8; }
-  #pages { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .page { position: relative; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
-  .page canvas { display: block; }
-  .overlay { position: absolute; inset: 0; touch-action: pan-y; }
-  body[data-tool=text] .overlay { cursor: text; touch-action: none; }
-  body[data-tool=highlight] .overlay, body[data-tool=hide] .overlay { cursor: crosshair; touch-action: none; }
-
-  .ann { position: absolute; }
-  .ann.highlight, .ann.hide { cursor: move; }
-  .ann.hide.off { border: 2px dashed #ef4444; background: transparent !important; }
-  .ann.sel { outline: 2px solid #2563eb; }
-  .ann .txt {
-    min-width: 24px; min-height: 1.5em;
-    white-space: pre-wrap; line-height: 1.5;
-    outline: none; padding: 0 2px;
-    font-family: "Noto Sans Bengali", Arial, sans-serif;
-    border: 1px dashed transparent;
-  }
-  .ann.sel .txt, .ann .txt:focus { border-color: #2563eb; }
-  .ann .handle, .ann .del {
-    display: none; position: absolute; top: -20px;
-    width: 20px; height: 20px; line-height: 18px; text-align: center;
-    font-size: 12px; border-radius: 4px; color: #fff; cursor: pointer; user-select: none;
-  }
-  .ann .handle { left: 0; background: #2563eb; cursor: move; }
-  .ann .del { right: 0; background: #dc2626; }
-  .ann.sel .handle, .ann.sel .del { display: block; }
-  .ann.highlight .handle, .ann.hide .handle { display: none !important; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali&family=Noto+Sans&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body data-tool="select">
-<header>
-  <h1>PDF এডিটর</h1>
-  <div class="bar">
+
+  <header class="bar">
+    <div class="brand">📄 PDF Editor</div>
+    <button id="openBtn" class="btn primary">Open PDF</button>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
+    <span id="fileName" class="fname">No file opened</span>
+    <span class="spacer"></span>
+    <button id="saveBtn" class="btn primary" disabled>Save</button>
+  </header>
+
+  <div class="tools">
     <div class="group">
-      <label class="filebtn">PDF খোলো<input type="file" id="file" accept="application/pdf"></label>
+      <button class="tool active" data-tool="select" title="Select / move / resize">Select</button>
+      <button class="tool" data-tool="text" title="Click on page to add text">Text</button>
+      <button class="tool" data-tool="highlight" title="Drag to highlight">Highlight</button>
+      <button class="tool" data-tool="hide" title="Drag to cover (hide) text">Hide</button>
     </div>
     <div class="group">
-      <button data-tool="select" class="active" title="সরানো / বাছাই">বাছাই</button>
-      <button data-tool="text" title="পেজে ক্লিক করে লেখো">লেখা</button>
-      <button data-tool="highlight" title="টেনে হাইলাইট করো">হাইলাইট</button>
-      <button data-tool="hide" title="টেনে লুকাও">লুকাও</button>
+      <label>Color <input type="color" id="color" value="#000000"></label>
+      <label id="sizeWrap">Size <input type="number" id="size" min="6" max="200" value="16"></label>
     </div>
     <div class="group">
-      <label>লেখার রং <input type="color" id="textColor" value="#000000"></label>
-      <label>সাইজ <input type="number" id="textSize" value="16" min="6" max="120"></label>
+      <button id="toggleBtn" class="btn" disabled title="Show or hide the selected cover box">Show / Hide</button>
+      <button id="delBtn" class="btn" disabled>Delete</button>
+      <button id="undoBtn" class="btn" disabled>Undo</button>
+      <button id="redoBtn" class="btn" disabled>Redo</button>
     </div>
     <div class="group">
-      <label>হাইলাইট রং <input type="color" id="hlColor" value="#ffeb3b"></label>
-      <label>লুকানোর রং <input type="color" id="hideColor" value="#ffffff"></label>
+      <button id="zoomOut" class="btn small">−</button>
+      <span id="zoomLabel" class="zoom">130%</span>
+      <button id="zoomIn" class="btn small">+</button>
     </div>
-    <div class="group">
-      <button id="undo">শেষটা বাতিল</button>
-      <button id="delete">বাছাইটা মুছো</button>
-    </div>
-    <div class="group">
-      <button id="save" class="save">PDF সেভ করো</button>
-    </div>
+    <button id="sideBtn" class="btn side-toggle">Hidden list</button>
   </div>
-  <div id="hidebar">
-    লুকানো জায়গা (দেখাও / লুকাও বাটনে চাপো):
-    <div class="items" id="hideitems"></div>
+
+  <div class="main">
+    <div id="viewer">
+      <div id="drop" class="drop">
+        <h2>Drop a PDF here</h2>
+        <p>or click <b>Open PDF</b> above</p>
+        <p class="small">Everything runs in your browser. Files are never uploaded anywhere.</p>
+      </div>
+      <div id="pages"></div>
+    </div>
+
+    <aside id="side">
+      <h3>Hidden boxes (<span id="hcount">0</span>)</h3>
+      <div class="row">
+        <button id="showAll" class="btn small">Show all</button>
+        <button id="hideAll" class="btn small">Hide all</button>
+      </div>
+      <ul id="hlist"></ul>
+      <p class="hint">
+        Tip: double-click a hide box to show/hide it.<br>
+        Saved PDFs remember your hide boxes, so you can reopen and show them later.
+      </p>
+    </aside>
   </div>
-</header>
 
-<div id="viewer">
-  <div id="empty">
-    উপরের "PDF খোলো" বাটনে চেপে একটা PDF বাছাই করো।<br>
-    তারপর লেখা, হাইলাইট বা লুকানো শুরু করো।
-  </div>
-  <div id="pages"></div>
-</div>
+  <div id="toast"></div>
 
-<script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-const $ = s => document.querySelector(s);
-let pdfBytes = null;
-let fileName = "edited.pdf";
-let pages = [];          // { w, h, scale, overlay }
-let anns = [];           // all annotations
-let selectedId = null;
-let tool = "select";
-let nextId = 1;
-
-/* ---------- tools ---------- */
-function setTool(t) {
-  tool = t;
-  document.body.dataset.tool = t;
-  document.querySelectorAll("[data-tool]").forEach(b =>
-    b.classList.toggle("active", b.dataset.tool === t));
-}
-document.querySelectorAll("[data-tool]").forEach(b =>
-  b.addEventListener("click", () => setTool(b.dataset.tool)));
-
-/* ---------- helpers ---------- */
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-function rgba(hex, a) {
-  const c = hexToRgb(hex);
-  return `rgba(${c.r},${c.g},${c.b},${a})`;
-}
-function getAnn(id) { return anns.find(a => a.id === id); }
-
-/* ---------- open PDF ---------- */
-$("#file").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  fileName = f.name.replace(/\.pdf$/i, "") + "-edited.pdf";
-  pdfBytes = new Uint8Array(await f.arrayBuffer());
-  try {
-    await loadPdf();
-  } catch (err) {
-    console.error(err);
-    alert("PDF খোলা গেল না। অন্য একটা PDF দিয়ে চেষ্টা করো।");
-  }
-  e.target.value = "";
-});
-
-async function loadPdf() {
-  $("#pages").innerHTML = "";
-  pages = []; anns = []; selectedId = null;
-  renderHideList();
-  $("#empty").style.display = "none";
-
-  const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
-  const avail = Math.min($("#viewer").clientWidth - 24, 1000);
-  const dpr = window.devicePixelRatio || 1;
-
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const v1 = page.getViewport({ scale: 1 });
-    const scale = Math.min(1.5, avail / v1.width);
-    const vp = page.getViewport({ scale });
-
-    const wrap = document.createElement("div");
-    wrap.className = "page";
-    wrap.style.width = vp.width + "px";
-    wrap.style.height = vp.height + "px";
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.floor(vp.width * dpr);
-    canvas.height = Math.floor(vp.height * dpr);
-    canvas.style.width = vp.width + "px";
-    canvas.style.height = vp.height + "px";
-
-    const overlay = document.createElement("div");
-    overlay.className = "overlay";
-
-    wrap.append(canvas, overlay);
-    $("#pages").append(wrap);
-    pages.push({ w: v1.width, h: v1.height, scale, overlay });
-    bindOverlay(overlay, i - 1);
-
-    await page.render({
-      canvasContext: canvas.getContext("2d"),
-      viewport: vp,
-      transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null
-    }).promise;
-  }
-}
-
-/* ---------- page interaction ---------- */
-function localPos(e, overlay) {
-  const r = overlay.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
-}
-
-function bindOverlay(overlay, pi) {
-  overlay.addEventListener("pointerdown", e => {
-    if (e.target !== overlay) return;
-    const pg = pages[pi];
-    const p = localPos(e, overlay);
-
-    if (tool === "text") {
-      e.preventDefault();
-      addAnn({
-        type: "text", page: pi,
-        x: p.x / pg.scale, y: p.y / pg.scale,
-        text: "", color: $("#textColor").value, size: +$("#textSize").value || 16
-      }, true);
-      setTool("select");
-      return;
-    }
-
-    if (tool === "highlight" || tool === "hide") {
-      e.preventDefault();
-      const kind = tool;
-      const color = kind === "highlight" ? $("#hlColor").value : $("#hideColor").value;
-      const temp = document.createElement("div");
-      temp.className = "ann " + kind;
-      temp.style.background = kind === "highlight" ? rgba(color, 0.4) : color;
-      temp.style.border = "1px dashed #2563eb";
-      overlay.append(temp);
-      overlay.setPointerCapture(e.pointerId);
-      const start = p;
-      let box = null;
-
-      const calc = ev => {
-        const q = localPos(ev, overlay);
-        return {
-          x: Math.min(start.x, q.x), y: Math.min(start.y, q.y),
-          w: Math.abs(q.x - start.x), h: Math.abs(q.y - start.y)
-        };
-      };
-      const move = ev => {
-        box = calc(ev);
-        Object.assign(temp.style, {
-          left: box.x + "px", top: box.y + "px",
-          width: box.w + "px", height: box.h + "px"
-        });
-      };
-      const up = ev => {
-        overlay.removeEventListener("pointermove", move);
-        overlay.removeEventListener("pointerup", up);
-        temp.remove();
-        const b = calc(ev);
-        if (b.w > 4 && b.h > 4) {
-          addAnn({
-            type: kind, page: pi,
-            x: b.x / pg.scale, y: b.y / pg.scale,
-            w: b.w / pg.scale, h: b.h / pg.scale,
-            color
-          });
-        }
-      };
-      overlay.addEventListener("pointermove", move);
-      overlay.addEventListener("pointerup", up);
-      return;
-    }
-
-    select(null);
-  });
-}
-
-/* ---------- annotations ---------- */
-function addAnn(a, focus) {
-  a.id = nextId++;
-  a.active = true;
-  anns.push(a);
-  createEl(a);
-  renderHideList();
-  select(a.id);
-  if (focus && a.txt) a.txt.focus();
-}
-
-function createEl(a) {
-  const pg = pages[a.page];
-  const el = document.createElement("div");
-  el.className = "ann " + a.type;
-  a.el = el;
-
-  const del = document.createElement("div");
-  del.className = "del"; del.textContent = "✕"; del.title = "মুছো";
-  del.addEventListener("pointerdown", ev => { ev.stopPropagation(); removeAnn(a.id); });
-  el.append(del);
-
-  if (a.type === "text") {
-    const handle = document.createElement("div");
-    handle.className = "handle"; handle.textContent = "✥"; handle.title = "টেনে সরাও";
-    el.append(handle);
-    makeDraggable(handle, a);
-
-    const txt = document.createElement("div");
-    txt.className = "txt";
-    txt.contentEditable = "plaintext-only";
-    if (txt.contentEditable !== "plaintext-only") txt.contentEditable = "true";
-    txt.spellcheck = false;
-    txt.textContent = a.text;
-    txt.addEventListener("input", () => { a.text = txt.innerText; });
-    txt.addEventListener("focus", () => select(a.id));
-    el.append(txt);
-    a.txt = txt;
-  } else {
-    makeDraggable(el, a);
-  }
-
-  el.addEventListener("pointerdown", () => select(a.id));
-  pg.overlay.append(el);
-  position(a);
-}
-
-function position(a) {
-  const s = pages[a.page].scale;
-  const el = a.el;
-  el.style.left = a.x * s + "px";
-  el.style.top = a.y * s + "px";
-  if (a.type === "text") {
-    a.txt.style.fontSize = a.size * s + "px";
-    a.txt.style.color = a.color;
-  } else {
-    el.style.width = a.w * s + "px";
-    el.style.height = a.h * s + "px";
-    el.classList.toggle("off", a.type === "hide" && !a.active);
-    el.style.background = a.type === "highlight" ? rgba(a.color, 0.4) : a.color;
-  }
-}
-
-function makeDraggable(handle, a) {
-  handle.addEventListener("pointerdown", e => {
-    if (tool !== "select") return;
-    if (e.target.classList.contains("del")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    select(a.id);
-    const s = pages[a.page].scale;
-    const sx = e.clientX, sy = e.clientY, ox = a.x, oy = a.y;
-    const move = ev => {
-      a.x = ox + (ev.clientX - sx) / s;
-      a.y = oy + (ev.clientY - sy) / s;
-      position(a);
-    };
-    const up = () => {
-      document.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerup", up);
-    };
-    document.addEventListener("pointermove", move);
-    document.addEventListener("pointerup", up);
-  });
-}
-
-function select(id) {
-  selectedId = id;
-  anns.forEach(a => a.el.classList.toggle("sel", a.id === id));
-}
-
-function removeAnn(id) {
-  const a = getAnn(id);
-  if (!a) return;
-  a.el.remove();
-  anns = anns.filter(x => x.id !== id);
-  if (selectedId === id) selectedId = null;
-  renderHideList();
-}
-
-$("#undo").addEventListener("click", () => {
-  if (anns.length) removeAnn(anns[anns.length - 1].id);
-});
-$("#delete").addEventListener("click", () => {
-  if (selectedId) removeAnn(selectedId);
-});
-document.addEventListener("keydown", e => {
-  if (e.key === "Delete" && selectedId && !document.activeElement.isContentEditable) {
-    removeAnn(selectedId);
-  }
-});
-
-/* change colors/size of the selected item */
-function updateSelected(fn) {
-  const a = getAnn(selectedId);
-  if (a) { fn(a); position(a); }
-}
-$("#textColor").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "text") a.color = e.target.value; }));
-$("#textSize").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "text") a.size = +e.target.value || 16; }));
-$("#hlColor").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "highlight") a.color = e.target.value; }));
-$("#hideColor").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "hide") a.color = e.target.value; }));
-
-/* ---------- hide / show list ---------- */
-function renderHideList() {
-  const hides = anns.filter(a => a.type === "hide");
-  $("#hidebar").style.display = hides.length ? "block" : "none";
-  const box = $("#hideitems");
-  box.innerHTML = "";
-  hides.forEach((a, i) => {
-    const item = document.createElement("div");
-    item.className = "item";
-    const label = document.createElement("span");
-    label.textContent = `পেজ ${a.page + 1}, বক্স ${i + 1}: ${a.active ? "লুকানো আছে" : "দেখা যাচ্ছে"}`;
-    label.style.cursor = "pointer";
-    label.addEventListener("click", () => {
-      a.el.scrollIntoView({ behavior: "smooth", block: "center" });
-      select(a.id);
-    });
-    const btn = document.createElement("button");
-    btn.textContent = a.active ? "দেখাও" : "লুকাও";
-    btn.addEventListener("click", () => {
-      a.active = !a.active;
-      position(a);
-      renderHideList();
-    });
-    item.append(label, btn);
-    box.append(item);
-  });
-}
-
-/* ---------- save ---------- */
-async function textToPng(text, color, size) {
-  const S = 3;                       // sharper image
-  const lh = size * 1.5 * S;
-  const font = `${size * S}px "Noto Sans Bengali", Arial, sans-serif`;
-  try { await document.fonts.load(font, text); } catch (e) {}
-  const lines = text.split("\n");
-  const c = document.createElement("canvas");
-  let ctx = c.getContext("2d");
-  ctx.font = font;
-  const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
-  c.width = Math.ceil(widest + 4 * S);
-  c.height = Math.ceil(lh * lines.length);
-  ctx = c.getContext("2d");
-  ctx.font = font;
-  ctx.fillStyle = color;
-  ctx.textBaseline = "middle";
-  lines.forEach((l, i) => ctx.fillText(l, 2 * S, lh * (i + 0.5)));
-  const blob = await new Promise(res => c.toBlob(res, "image/png"));
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width / S, h: c.height / S };
-}
-
-$("#save").addEventListener("click", async () => {
-  if (!pdfBytes) { alert("আগে একটা PDF খোলো।"); return; }
-  const btn = $("#save");
-  btn.disabled = true; btn.textContent = "সেভ হচ্ছে...";
-  try {
-    const { PDFDocument, rgb } = PDFLib;
-    const doc = await PDFDocument.load(pdfBytes);
-    for (const a of anns) {
-      const page = doc.getPage(a.page);
-      const H = page.getHeight();
-      if (a.type === "text") {
-        const t = (a.text || "").replace(/\s+$/, "");
-        if (!t.trim()) continue;
-        const img = await textToPng(t, a.color, a.size);
-        const png = await doc.embedPng(img.bytes);
-        page.drawImage(png, { x: a.x, y: H - a.y - img.h, width: img.w, height: img.h });
-      } else {
-        if (a.type === "hide" && !a.active) continue;
-        const c = hexToRgb(a.color);
-        page.drawRectangle({
-          x: a.x, y: H - a.y - a.h, width: a.w, height: a.h,
-          color: rgb(c.r / 255, c.g / 255, c.b / 255),
-          opacity: a.type === "highlight" ? 0.4 : 1
-        });
-      }
-    }
-    const out = await doc.save();
-    const url = URL.createObjectURL(new Blob([out], { type: "application/pdf" }));
-    const link = document.createElement("a");
-    link.href = url; link.download = fileName;
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  } catch (err) {
-    console.error(err);
-    alert("সেভ করতে সমস্যা হয়েছে। আবার চেষ্টা করো।");
-  }
-  btn.disabled = false; btn.textContent = "PDF সেভ করো";
-});
-</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
