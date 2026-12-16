@@ -1,31 +1,44 @@
-# PDF Editor (study project)
+# PDF Studio
 
-A simple PDF editor that runs 100% in the browser. No server, no database, no limits
-on the number or size of files (only your device memory).
+A browser-based PDF editor. Everything runs on the user's device, nothing is uploaded.
 
 ## Features
-- Open any PDF (button or drag & drop)
-- **Text**: click anywhere on any page and type (Bangla/English both work)
-- **Highlight**: drag to highlight with any color
-- **Hide**: drag a box over text to cover it; **Show/Hide** it again any time
-  (double-click the box, or use the "Hidden boxes" list on the right, or Show all / Hide all)
-- Move / resize / delete / change color and size, Undo / Redo (Ctrl+Z / Ctrl+Y)
-- **Save** (Ctrl+S)
-  - Chrome / Edge: you choose the file once, then every Save **overwrites that same file** (no new copies)
-  - Other browsers: downloads a PDF with the same file name
-- Hide boxes are stored inside the saved PDF, so when you open the saved PDF again
-  you can still show the hidden text.
+
+- Open any PDF (button, or drag and drop). No file-count or page limits.
+- Tools: select/move/resize, text, highlight, freehand draw, line, arrow, rectangle, ellipse, hide/reveal box.
+- Colour, thickness, opacity, font, size and bold controls. Hold Shift to snap lines and arrows to 15 degree steps.
+- Hide text with a cover box, then reveal it again with the eye button (editor, marks list or toolbar).
+- Undo / redo, keyboard shortcuts, zoom (Ctrl + wheel), page thumbnails, list of all marks.
+- Save writes back into the same file in Chromium based browsers (File System Access API). In other browsers it downloads the PDF with the same file name.
+- "Keep marks removable" (on by default): the original PDF and the marks are stored inside the saved file. When you open it again, every mark is still editable and removable.
+- Text with non-Latin characters (for example Bangla) is saved as an image so it always displays correctly.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build     # output in dist/
+npm run preview
+```
 
 ## Deploy
-1. Push this folder to GitHub.
-2. On vercel.com: **Add New → Project →** import the repo.
-3. Framework Preset: **Other**. Leave Build Command and Output Directory empty. Deploy.
 
-It is a plain static site (`index.html`, `style.css`, `app.js`). pdf.js and pdf-lib load from a CDN.
+1. Push this folder to a GitHub repository.
+2. In Vercel choose "Add New Project", import the repository.
+3. Framework preset: Vite (detected automatically). Build command `npm run build`, output directory `dist`. Deploy.
 
 ## Notes
-- A hide box only covers text visually; the text still exists under it in the PDF file.
-  Don't use it for real secrets.
-- Added text is saved as an image, so it is not selectable in the saved PDF.
-- Pages with a rotation set in the PDF may place edits wrongly.
-- The saved file is larger than the original because the original is embedded inside it.
+
+- The hide box is a visual cover. The text underneath is still inside the PDF, so do not rely on it for secure redaction.
+- Password protected PDFs are not supported.
+- Shortcuts: V select, T text, H highlight, P draw, L line, A arrow, R rectangle, O ellipse, X hide, Ctrl+Z / Ctrl+Y undo / redo, Ctrl+S save, Ctrl+O open, Delete remove selected, arrow keys nudge.
+
+## Tech
+
+React + TypeScript + Vite, PDF.js for rendering, pdf-lib for writing the PDF, lucide-react for icons.
