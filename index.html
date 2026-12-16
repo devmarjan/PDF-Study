@@ -1,539 +1,373 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF এডিটর</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<title>PDF Studio – Edit PDFs in your browser</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: "Noto Sans Bengali", system-ui, sans-serif;
-    background: #eef0f3;
-    color: #1f2937;
-  }
-  header {
-    position: sticky; top: 0; z-index: 50;
-    background: #ffffff;
-    border-bottom: 1px solid #d8dce2;
-    padding: 10px 14px;
-  }
-  h1 { font-size: 18px; margin: 0 0 8px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .group { display: flex; gap: 6px; align-items: center; padding-right: 10px; border-right: 1px solid #e3e6ea; }
-  .group:last-child { border-right: 0; }
-  button, .filebtn {
-    font: inherit; font-size: 14px;
-    padding: 7px 12px;
-    border: 1px solid #c5cad2;
-    background: #f7f8fa;
-    border-radius: 6px;
-    cursor: pointer;
-    color: #1f2937;
-  }
-  button:hover, .filebtn:hover { background: #e9ecf1; }
-  button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-  button.save { background: #16a34a; color: #fff; border-color: #16a34a; }
-  button.save:hover { background: #15803d; }
-  button:focus-visible, .filebtn:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
-  .filebtn input { display: none; }
-  label { font-size: 13px; display: flex; align-items: center; gap: 4px; }
-  input[type=color] { width: 30px; height: 28px; padding: 0; border: 1px solid #c5cad2; border-radius: 4px; background: none; }
-  input[type=number] { width: 56px; padding: 5px; font: inherit; font-size: 14px; border: 1px solid #c5cad2; border-radius: 4px; }
-
-  #hidebar { display: none; margin-top: 8px; font-size: 13px; }
-  #hidebar .items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  #hidebar .item { display: flex; gap: 4px; align-items: center; border: 1px solid #d8dce2; border-radius: 6px; padding: 3px 6px; background: #fafafa; }
-  #hidebar .item button { padding: 3px 8px; font-size: 12px; }
-
-  #viewer { padding: 16px 12px 60px; }
-  #empty { text-align: center; color: #6b7280; margin-top: 70px; line-height: 1.8; }
-  #pages { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .page { position: relative; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
-  .page canvas { display: block; }
-  .overlay { position: absolute; inset: 0; touch-action: pan-y; }
-  body[data-tool=text] .overlay { cursor: text; touch-action: none; }
-  body[data-tool=highlight] .overlay, body[data-tool=hide] .overlay { cursor: crosshair; touch-action: none; }
-
-  .ann { position: absolute; }
-  .ann.highlight, .ann.hide { cursor: move; }
-  .ann.hide.off { border: 2px dashed #ef4444; background: transparent !important; }
-  .ann.sel { outline: 2px solid #2563eb; }
-  .ann .txt {
-    min-width: 24px; min-height: 1.5em;
-    white-space: pre-wrap; line-height: 1.5;
-    outline: none; padding: 0 2px;
-    font-family: "Noto Sans Bengali", Arial, sans-serif;
-    border: 1px dashed transparent;
-  }
-  .ann.sel .txt, .ann .txt:focus { border-color: #2563eb; }
-  .ann .handle, .ann .del {
-    display: none; position: absolute; top: -20px;
-    width: 20px; height: 20px; line-height: 18px; text-align: center;
-    font-size: 12px; border-radius: 4px; color: #fff; cursor: pointer; user-select: none;
-  }
-  .ann .handle { left: 0; background: #2563eb; cursor: move; }
-  .ann .del { right: 0; background: #dc2626; }
-  .ann.sel .handle, .ann.sel .del { display: block; }
-  .ann.highlight .handle, .ann.hide .handle { display: none !important; }
+:root{--p:#6366f1;--p2:#8b5cf6;--ink:#1e1b4b;--mut:#6b7280;--bg:#f4f5fb;--card:#fff;--bd:#e5e7f0}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font-family:Inter,"Noto Sans Bengali",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;color:#fff;background:linear-gradient(90deg,#4f46e5,#7c3aed,#db2777)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;margin-right:auto}
+.logo b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.22);font-size:12px}
+header button{font:600 13px inherit;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);padding:8px 14px;border-radius:9px;cursor:pointer;transition:.15s}
+header button:hover{background:rgba(255,255,255,.3)}
+header button.go{background:#fff;color:#4f46e5;border-color:#fff}
+header button:disabled{opacity:.5;cursor:not-allowed}
+.zoom{display:flex;align-items:center;gap:4px;font-size:13px}
+.sub{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--bd);font-size:13px;color:var(--mut)}
+.sub label{display:flex;align-items:center;gap:6px;font-weight:600}
+.sub input[type=color]{width:34px;height:28px;border:1px solid var(--bd);border-radius:6px;padding:0;background:none}
+.sub input[type=number]{width:60px;padding:4px 6px;border:1px solid var(--bd);border-radius:6px;font:inherit}
+.sub input[type=range]{width:110px;accent-color:var(--p)}
+.layout{flex:1;display:flex;min-height:0}
+.rail{width:78px;background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:4px;padding:8px;overflow-y:auto}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;border:0;border-radius:11px;background:none;cursor:pointer;font:600 11px Inter,sans-serif;color:var(--mut);transition:.15s}
+.rail button i{font-style:normal;font-size:19px;color:var(--ink)}
+.rail button:hover{background:#eef0ff}
+.rail button.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;box-shadow:0 4px 12px rgba(99,102,241,.4)}
+.rail button.on i{color:#fff}
+#viewer{flex:1;overflow:auto;padding:20px}
+#empty{max-width:560px;margin:50px auto;text-align:center;background:var(--card);border:2px dashed #c7c9f5;border-radius:22px;padding:44px 28px;transition:.2s}
+#empty.drag{background:#eef0ff;border-color:var(--p)}
+#empty h2{margin:0 0 8px;font-size:26px;background:linear-gradient(90deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
+#empty p{color:var(--mut);line-height:1.6;margin:0 0 20px}
+#empty .big{font:700 15px Inter,sans-serif;color:#fff;border:0;padding:13px 26px;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,var(--p),var(--p2));box-shadow:0 6px 18px rgba(99,102,241,.4)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chips span{font-size:12px;font-weight:600;padding:5px 11px;border-radius:99px;background:#eef0ff;color:#4338ca}
+#pages{display:flex;flex-direction:column;align-items:center;gap:18px}
+.page{position:relative;background:#fff;box-shadow:0 4px 18px rgba(30,27,75,.18);border-radius:3px}
+.page canvas{display:block}
+.sv,.cap,.tl{position:absolute;inset:0;width:100%;height:100%}
+.sv{overflow:hidden}
+.tl,.cap{pointer-events:none}
+body:not([data-tool=select]):not([data-tool=text]) .cap,body[data-tool=text] .cap{pointer-events:auto}
+body[data-tool=select] .cap{pointer-events:none}
+body:not([data-tool=select]) .cap{cursor:crosshair}
+body[data-tool=text] .cap{cursor:text}
+.sv .ann{pointer-events:none}
+.sv .ann .hit{pointer-events:none}
+body[data-tool=select] .sv .ann{pointer-events:auto;cursor:move}
+body[data-tool=select] .sv .ann .hit{pointer-events:stroke}
+.ann.sel{filter:drop-shadow(0 0 3px #6366f1)}
+.tb{position:absolute;pointer-events:auto}
+body:not([data-tool=select]):not([data-tool=text]) .tb{pointer-events:none}
+.tb .txt{min-width:24px;min-height:1.4em;white-space:pre-wrap;line-height:1.4;outline:none;padding:0 3px;border:1px dashed transparent;border-radius:3px;font-family:"Noto Sans Bengali",Inter,sans-serif}
+.tb.sel .txt,.tb .txt:focus{border-color:var(--p)}
+.tb b{display:none;position:absolute;top:-22px;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;border-radius:5px;color:#fff;cursor:pointer;user-select:none}
+.tb .mv{left:0;background:var(--p);cursor:move}
+.tb .rm{right:0;background:#ef4444}
+.tb.sel b{display:block}
+#hidepanel{position:fixed;right:16px;bottom:16px;max-width:300px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 28px rgba(30,27,75,.18);padding:12px;font-size:13px;display:none}
+#hidepanel h4{margin:0 0 8px;font-size:13px}
+#hidepanel div.row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px}
+#hidepanel button{font:600 12px Inter,sans-serif;padding:4px 10px;border-radius:7px;border:1px solid var(--bd);background:#eef0ff;color:#4338ca;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;transition:.25s;z-index:99}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){.layout{flex-direction:column}.rail{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--bd)}.rail button{min-width:62px}}
 </style>
 </head>
 <body data-tool="select">
 <header>
-  <h1>PDF এডিটর</h1>
-  <div class="bar">
-    <div class="group">
-      <label class="filebtn">PDF খোলো<input type="file" id="file" accept="application/pdf"></label>
-    </div>
-    <div class="group">
-      <button data-tool="select" class="active" title="সরানো / বাছাই">বাছাই</button>
-      <button data-tool="text" title="পেজে ক্লিক করে লেখো">লেখা</button>
-      <button data-tool="highlight" title="টেনে হাইলাইট করো">হাইলাইট</button>
-      <button data-tool="hide" title="টেনে লুকাও">লুকাও</button>
-    </div>
-    <div class="group">
-      <label>লেখার রং <input type="color" id="textColor" value="#000000"></label>
-      <label>সাইজ <input type="number" id="textSize" value="16" min="6" max="120"></label>
-    </div>
-    <div class="group">
-      <label>হাইলাইট রং <input type="color" id="hlColor" value="#ffeb3b"></label>
-      <label>লুকানোর রং <input type="color" id="hideColor" value="#ffffff"></label>
-    </div>
-    <div class="group">
-      <button id="undo">শেষটা বাতিল</button>
-      <button id="delete">বাছাইটা মুছো</button>
-    </div>
-    <div class="group">
-      <button id="save" class="save">PDF সেভ করো</button>
-    </div>
-  </div>
-  <div id="hidebar">
-    লুকানো জায়গা (দেখাও / লুকাও বাটনে চাপো):
-    <div class="items" id="hideitems"></div>
-  </div>
+  <div class="logo"><b>PDF</b>PDF Studio</div>
+  <button id="open">Open PDF</button>
+  <button id="undo">Undo</button>
+  <button id="del">Delete</button>
+  <div class="zoom"><button id="zo">−</button><span id="zl">100%</span><button id="zi">+</button></div>
+  <button id="save" class="go" disabled>Save</button>
+  <input type="file" id="file" accept="application/pdf" hidden>
 </header>
-
-<div id="viewer">
-  <div id="empty">
-    উপরের "PDF খোলো" বাটনে চেপে একটা PDF বাছাই করো।<br>
-    তারপর লেখা, হাইলাইট বা লুকানো শুরু করো।
-  </div>
-  <div id="pages"></div>
+<div class="sub">
+  <label>Color <input type="color" id="color" value="#111827"></label>
+  <label>Stroke <input type="range" id="sw" min="1" max="20" value="3"></label>
+  <label>Font size <input type="number" id="fsize" value="18" min="6" max="120"></label>
+  <span id="info">Open a PDF to start</span>
 </div>
+<div class="layout">
+  <aside class="rail" id="rail"></aside>
+  <div id="viewer">
+    <div id="empty">
+      <h2>Edit any PDF, right in your browser</h2>
+      <p>Drag &amp; drop a PDF here, or click the button below.<br>Your files never leave your computer.</p>
+      <button class="big" id="open2">Choose a PDF</button>
+      <div class="chips"><span>Text</span><span>Draw</span><span>Arrows</span><span>Lines</span><span>Shapes</span><span>Highlight</span><span>Hide / Reveal</span><span>Unlimited files</span></div>
+    </div>
+    <div id="pages"></div>
+  </div>
+</div>
+<div id="hidepanel"><h4>Hidden areas</h4><div id="hl"></div></div>
+<div id="toast"></div>
 
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $=s=>document.querySelector(s), NS="http://www.w3.org/2000/svg";
+const TOOLS=[["select","↖","Select","V"],["text","T","Text","T"],["pen","✎","Draw","P"],["line","╱","Line","L"],["arrow","➜","Arrow","A"],["rect","▭","Box","R"],["ellipse","◯","Circle","O"],["highlight","▮","Highlight","H"],["hide","▦","Hide","X"]];
+const DEF={text:"#111827",pen:"#ef4444",line:"#ef4444",arrow:"#ef4444",rect:"#2563eb",ellipse:"#2563eb",highlight:"#fde047",hide:"#ffffff"};
+let pdfDoc=null,pdfBytes=null,fileName="edited.pdf",fileHandle=null;
+let pages=[],anns=[],selId=null,tool="select",nextId=1,zoom=1,dirty=false,tok=0;
 
-const $ = s => document.querySelector(s);
-let pdfBytes = null;
-let fileName = "edited.pdf";
-let pages = [];          // { w, h, scale, overlay }
-let anns = [];           // all annotations
-let selectedId = null;
-let tool = "select";
-let nextId = 1;
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2800)};
+const f1=n=>+n.toFixed(1);
+const hexRgb=h=>{const n=parseInt(h.slice(1),16);return PDFLib.rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255)};
 
 /* ---------- tools ---------- */
-function setTool(t) {
-  tool = t;
-  document.body.dataset.tool = t;
-  document.querySelectorAll("[data-tool]").forEach(b =>
-    b.classList.toggle("active", b.dataset.tool === t));
+TOOLS.forEach(([id,ic,name,key])=>{
+  const b=document.createElement("button");b.dataset.tool=id;b.title=name+" ("+key+")";
+  b.innerHTML=`<i>${ic}</i>${name}`;b.onclick=()=>setTool(id);$("#rail").append(b);
+});
+function setTool(t){
+  tool=t;document.body.dataset.tool=t;
+  document.querySelectorAll("[data-tool].on,#rail .on").forEach(b=>b.classList.remove("on"));
+  document.querySelector(`#rail [data-tool=${t}]`).classList.add("on");
+  if(DEF[t])$("#color").value=DEF[t];
 }
-document.querySelectorAll("[data-tool]").forEach(b =>
-  b.addEventListener("click", () => setTool(b.dataset.tool)));
-
-/* ---------- helpers ---------- */
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-function rgba(hex, a) {
-  const c = hexToRgb(hex);
-  return `rgba(${c.r},${c.g},${c.b},${a})`;
-}
-function getAnn(id) { return anns.find(a => a.id === id); }
-
-/* ---------- open PDF ---------- */
-let fileHandle = null;   // Chrome/Edge: same file e overwrite korar jonno
-
-$(".filebtn").addEventListener("click", async e => {
-  if (!window.showOpenFilePicker) return;      // onno browser e normal file input cholbe
-  e.preventDefault();
-  try {
-    const [h] = await window.showOpenFilePicker({
-      types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }]
-    });
-    fileHandle = h;
-    await openFile(await h.getFile());
-  } catch (err) { /* user cancel korse */ }
+setTool("select");
+document.addEventListener("keydown",e=>{
+  const ed=document.activeElement&&document.activeElement.isContentEditable;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();if(pdfBytes)save();return}
+  if(ed||e.target.tagName==="INPUT")return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return}
+  if(e.key==="Delete"||e.key==="Backspace"){if(selId)remove(selId);return}
+  if(e.ctrlKey||e.metaKey)return;
+  const t=TOOLS.find(x=>x[3].toLowerCase()===e.key.toLowerCase());if(t)setTool(t[0]);
 });
 
-$("#file").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  e.target.value = "";
-  if (!f) return;
-  fileHandle = null;
-  await openFile(f);
+/* ---------- open ---------- */
+async function pick(){
+  if(window.showOpenFilePicker){
+    try{const [h]=await showOpenFilePicker({types:[{description:"PDF",accept:{"application/pdf":[".pdf"]}}]});
+      fileHandle=h;await openFile(await h.getFile())}catch(e){}
+  }else $("#file").click();
+}
+$("#open").onclick=$("#open2").onclick=pick;
+$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){fileHandle=null;await openFile(f)}};
+window.addEventListener("dragover",e=>{e.preventDefault();$("#empty").classList.add("drag")});
+window.addEventListener("dragleave",()=>$("#empty").classList.remove("drag"));
+window.addEventListener("drop",async e=>{
+  e.preventDefault();$("#empty").classList.remove("drag");
+  const f=[...e.dataTransfer.files].find(x=>x.type==="application/pdf"||/\.pdf$/i.test(x.name));
+  if(f){fileHandle=null;await openFile(f)}else toast("Please drop a PDF file");
 });
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 
-async function openFile(f) {
-  fileName = f.name;                           // same naam, notun file na
-  pdfBytes = new Uint8Array(await f.arrayBuffer());
-  try {
-    await loadPdf();
-  } catch (err) {
-    console.error(err);
-    alert("PDF খোলা গেল না। অন্য একটা PDF দিয়ে চেষ্টা করো।");
+async function openFile(f){
+  fileName=f.name;
+  try{
+    pdfBytes=new Uint8Array(await f.arrayBuffer());
+    pdfDoc=await pdfjsLib.getDocument({data:pdfBytes.slice()}).promise;
+    anns=[];selId=null;dirty=false;zoom=1;
+    await renderPages();
+    $("#save").disabled=false;
+    $("#info").textContent=fileName+" · "+pdfDoc.numPages+" page"+(pdfDoc.numPages>1?"s":"")+(fileHandle?" · saves to the same file":" · saves with the same name");
+  }catch(err){console.error(err);toast("Could not open this PDF. Try another one.")}
+}
+
+/* ---------- render pages ---------- */
+async function renderPages(){
+  const my=++tok,box=$("#pages");box.innerHTML="";pages=[];
+  $("#empty").style.display="none";$("#zl").textContent=Math.round(zoom*100)+"%";
+  const avail=Math.min($("#viewer").clientWidth-40,1000),dpr=window.devicePixelRatio||1;
+  for(let i=1;i<=pdfDoc.numPages;i++){
+    const page=await pdfDoc.getPage(i);if(my!==tok)return;
+    const v1=page.getViewport({scale:1}),s=Math.max(.2,avail/v1.width*zoom),vp=page.getViewport({scale:s});
+    const wrap=document.createElement("div");wrap.className="page";wrap.style.cssText=`width:${vp.width}px;height:${vp.height}px`;
+    const cv=document.createElement("canvas");cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);
+    cv.style.cssText=`width:${vp.width}px;height:${vp.height}px`;
+    const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox",`0 0 ${v1.width} ${v1.height}`);svg.setAttribute("class","sv");
+    const cap=document.createElement("div");cap.className="cap";
+    const tl=document.createElement("div");tl.className="tl";
+    wrap.append(cv,svg,cap,tl);box.append(wrap);
+    pages.push({w:v1.width,h:v1.height,s,svg,tl,cap});bindCap(cap,i-1);
+    await page.render({canvasContext:cv.getContext("2d"),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
   }
+  if(my===tok){anns.forEach(draw);renderHide()}
 }
+const setZoom=z=>{if(!pdfDoc)return;zoom=Math.min(3,Math.max(.4,z));renderPages()};
+$("#zi").onclick=()=>setZoom(zoom+.2);$("#zo").onclick=()=>setZoom(zoom-.2);
 
-async function loadPdf() {
-  $("#pages").innerHTML = "";
-  pages = []; anns = []; selectedId = null;
-  renderHideList();
-  $("#empty").style.display = "none";
+/* ---------- drawing on page ---------- */
+const pt=(e,i)=>{const r=pages[i].cap.getBoundingClientRect(),s=pages[i].s;return{x:(e.clientX-r.left)/s,y:(e.clientY-r.top)/s}};
+const BOX=["rect","ellipse","highlight","hide"];
 
-  const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
-  const avail = Math.min($("#viewer").clientWidth - 24, 1000);
-  const dpr = window.devicePixelRatio || 1;
-
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const v1 = page.getViewport({ scale: 1 });
-    const scale = Math.min(1.5, avail / v1.width);
-    const vp = page.getViewport({ scale });
-
-    const wrap = document.createElement("div");
-    wrap.className = "page";
-    wrap.style.width = vp.width + "px";
-    wrap.style.height = vp.height + "px";
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.floor(vp.width * dpr);
-    canvas.height = Math.floor(vp.height * dpr);
-    canvas.style.width = vp.width + "px";
-    canvas.style.height = vp.height + "px";
-
-    const overlay = document.createElement("div");
-    overlay.className = "overlay";
-
-    wrap.append(canvas, overlay);
-    $("#pages").append(wrap);
-    pages.push({ w: v1.width, h: v1.height, scale, overlay });
-    bindOverlay(overlay, i - 1);
-
-    await page.render({
-      canvasContext: canvas.getContext("2d"),
-      viewport: vp,
-      transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null
-    }).promise;
-  }
-}
-
-/* ---------- page interaction ---------- */
-function localPos(e, overlay) {
-  const r = overlay.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
-}
-
-function bindOverlay(overlay, pi) {
-  overlay.addEventListener("pointerdown", e => {
-    if (e.target !== overlay) return;
-    const pg = pages[pi];
-    const p = localPos(e, overlay);
-
-    if (tool === "text") {
+function bindCap(cap,i){
+  cap.addEventListener("pointerdown",e=>{
+    const p=pt(e,i);
+    if(tool==="text"){
       e.preventDefault();
-      addAnn({
-        type: "text", page: pi,
-        x: p.x / pg.scale, y: p.y / pg.scale,
-        text: "", color: $("#textColor").value, size: +$("#textSize").value || 16
-      }, true);
-      setTool("select");
-      return;
+      add({type:"text",page:i,x:p.x,y:p.y,text:"",color:$("#color").value,size:+$("#fsize").value||18},true);
+      setTool("select");return;
     }
-
-    if (tool === "highlight" || tool === "hide") {
-      e.preventDefault();
-      const kind = tool;
-      const color = kind === "highlight" ? $("#hlColor").value : $("#hideColor").value;
-      const temp = document.createElement("div");
-      temp.className = "ann " + kind;
-      temp.style.background = kind === "highlight" ? rgba(color, 0.4) : color;
-      temp.style.border = "1px dashed #2563eb";
-      overlay.append(temp);
-      overlay.setPointerCapture(e.pointerId);
-      const start = p;
-      let box = null;
-
-      const calc = ev => {
-        const q = localPos(ev, overlay);
-        return {
-          x: Math.min(start.x, q.x), y: Math.min(start.y, q.y),
-          w: Math.abs(q.x - start.x), h: Math.abs(q.y - start.y)
-        };
-      };
-      const move = ev => {
-        box = calc(ev);
-        Object.assign(temp.style, {
-          left: box.x + "px", top: box.y + "px",
-          width: box.w + "px", height: box.h + "px"
-        });
-      };
-      const up = ev => {
-        overlay.removeEventListener("pointermove", move);
-        overlay.removeEventListener("pointerup", up);
-        temp.remove();
-        const b = calc(ev);
-        if (b.w > 4 && b.h > 4) {
-          addAnn({
-            type: kind, page: pi,
-            x: b.x / pg.scale, y: b.y / pg.scale,
-            w: b.w / pg.scale, h: b.h / pg.scale,
-            color
-          });
-        }
-      };
-      overlay.addEventListener("pointermove", move);
-      overlay.addEventListener("pointerup", up);
-      return;
-    }
-
-    select(null);
+    if(tool==="select")return;
+    e.preventDefault();cap.setPointerCapture(e.pointerId);
+    const a={id:nextId++,type:tool,page:i,color:$("#color").value,sw:+$("#sw").value,active:true};
+    if(a.type==="pen")a.pts=[[p.x,p.y],[p.x+.01,p.y]];
+    else if(a.type==="line"||a.type==="arrow"){a.x1=a.x2=p.x;a.y1=a.y2=p.y}
+    else{a.x=p.x;a.y=p.y;a.w=a.h=0}
+    anns.push(a);
+    const mv=ev=>{
+      const q=pt(ev,i);
+      if(a.type==="pen")a.pts.push([q.x,q.y]);
+      else if(a.type==="line"||a.type==="arrow"){a.x2=q.x;a.y2=q.y}
+      else{a.x=Math.min(p.x,q.x);a.y=Math.min(p.y,q.y);a.w=Math.abs(q.x-p.x);a.h=Math.abs(q.y-p.y)}
+      draw(a);
+    };
+    const up=()=>{
+      cap.removeEventListener("pointermove",mv);cap.removeEventListener("pointerup",up);
+      const tiny=BOX.includes(a.type)?(a.w<3||a.h<3):(a.type==="line"||a.type==="arrow")?Math.hypot(a.x2-a.x1,a.y2-a.y1)<3:false;
+      if(tiny)remove(a.id);else{select(a.id);dirty=true;renderHide()}
+    };
+    cap.addEventListener("pointermove",mv);cap.addEventListener("pointerup",up);
   });
 }
 
-/* ---------- annotations ---------- */
-function addAnn(a, focus) {
-  a.id = nextId++;
-  a.active = true;
-  anns.push(a);
-  createEl(a);
-  renderHideList();
-  select(a.id);
-  if (focus && a.txt) a.txt.focus();
-}
-
-function createEl(a) {
-  const pg = pages[a.page];
-  const el = document.createElement("div");
-  el.className = "ann " + a.type;
-  a.el = el;
-
-  const del = document.createElement("div");
-  del.className = "del"; del.textContent = "✕"; del.title = "মুছো";
-  del.addEventListener("pointerdown", ev => { ev.stopPropagation(); removeAnn(a.id); });
-  el.append(del);
-
-  if (a.type === "text") {
-    const handle = document.createElement("div");
-    handle.className = "handle"; handle.textContent = "✥"; handle.title = "টেনে সরাও";
-    el.append(handle);
-    makeDraggable(handle, a);
-
-    const txt = document.createElement("div");
-    txt.className = "txt";
-    txt.contentEditable = "plaintext-only";
-    if (txt.contentEditable !== "plaintext-only") txt.contentEditable = "true";
-    txt.spellcheck = false;
-    txt.textContent = a.text;
-    txt.addEventListener("input", () => { a.text = txt.innerText; });
-    txt.addEventListener("focus", () => select(a.id));
-    el.append(txt);
-    a.txt = txt;
-  } else {
-    makeDraggable(el, a);
+/* ---------- shapes ---------- */
+function pathD(a){
+  if(a.type==="pen")return"M"+a.pts.map(p=>f1(p[0])+" "+f1(p[1])).join(" L");
+  if(a.type==="line")return`M${f1(a.x1)} ${f1(a.y1)} L${f1(a.x2)} ${f1(a.y2)}`;
+  if(a.type==="arrow"){
+    const ang=Math.atan2(a.y2-a.y1,a.x2-a.x1),L=10+a.sw*2.5,k=.45;
+    const w=d=>`${f1(a.x2-L*Math.cos(ang+d))} ${f1(a.y2-L*Math.sin(ang+d))}`;
+    return`M${f1(a.x1)} ${f1(a.y1)} L${f1(a.x2)} ${f1(a.y2)} M${w(k)} L${f1(a.x2)} ${f1(a.y2)} L${w(-k)}`;
   }
-
-  el.addEventListener("pointerdown", () => select(a.id));
-  pg.overlay.append(el);
-  position(a);
+  return`M${f1(a.x)} ${f1(a.y)} h${f1(a.w)} v${f1(a.h)} h${f1(-a.w)} Z`;
 }
+const mk=(tag,at)=>{const n=document.createElementNS(NS,tag);for(const k in at)n.setAttribute(k,at[k]);return n};
 
-function position(a) {
-  const s = pages[a.page].scale;
-  const el = a.el;
-  el.style.left = a.x * s + "px";
-  el.style.top = a.y * s + "px";
-  if (a.type === "text") {
-    a.txt.style.fontSize = a.size * s + "px";
-    a.txt.style.color = a.color;
-  } else {
-    el.style.width = a.w * s + "px";
-    el.style.height = a.h * s + "px";
-    el.classList.toggle("off", a.type === "hide" && !a.active);
-    el.style.background = a.type === "highlight" ? rgba(a.color, 0.4) : a.color;
+function draw(a){
+  const pg=pages[a.page];if(!pg)return;
+  document.querySelectorAll(`[data-id="${a.id}"]`).forEach(n=>n.remove());
+  if(a.type==="text")return drawText(a,pg);
+  const g=mk("g",{class:"ann"+(a.id===selId?" sel":"")});g.dataset.id=a.id;
+  let vis,hit=null;
+  const stroke={stroke:a.color,"stroke-width":a.sw,fill:"none","stroke-linecap":"round","stroke-linejoin":"round"};
+  if(a.type==="highlight")vis=mk("rect",{x:a.x,y:a.y,width:a.w,height:a.h,fill:a.color,opacity:.4});
+  else if(a.type==="hide")vis=mk("rect",a.active?{x:a.x,y:a.y,width:a.w,height:a.h,fill:a.color}:{x:a.x,y:a.y,width:a.w,height:a.h,fill:"none",stroke:"#ef4444","stroke-width":2,"stroke-dasharray":"6 4"});
+  else if(a.type==="ellipse")vis=mk("ellipse",{cx:a.x+a.w/2,cy:a.y+a.h/2,rx:a.w/2,ry:a.h/2,...stroke});
+  else vis=mk("path",{d:pathD(a),...stroke});
+  if(!["highlight","hide"].includes(a.type)){
+    hit=vis.cloneNode();hit.setAttribute("class","hit");
+    hit.setAttribute("stroke","transparent");hit.setAttribute("stroke-width",Math.max(a.sw,14));
   }
+  g.append(vis);if(hit)g.append(hit);
+  g.addEventListener("pointerdown",e=>{if(tool!=="select")return;e.preventDefault();select(a.id);startDrag(e,a)});
+  pg.svg.append(g);
 }
 
-function makeDraggable(handle, a) {
-  handle.addEventListener("pointerdown", e => {
-    if (tool !== "select") return;
-    if (e.target.classList.contains("del")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    select(a.id);
-    const s = pages[a.page].scale;
-    const sx = e.clientX, sy = e.clientY, ox = a.x, oy = a.y;
-    const move = ev => {
-      a.x = ox + (ev.clientX - sx) / s;
-      a.y = oy + (ev.clientY - sy) / s;
-      position(a);
-    };
-    const up = () => {
-      document.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerup", up);
-    };
-    document.addEventListener("pointermove", move);
-    document.addEventListener("pointerup", up);
-  });
+function drawText(a,pg){
+  const tb=document.createElement("div");tb.className="ann tb"+(a.id===selId?" sel":"");tb.dataset.id=a.id;
+  tb.style.left=a.x*pg.s+"px";tb.style.top=a.y*pg.s+"px";
+  tb.innerHTML='<b class="mv" title="Move">✥</b><b class="rm" title="Delete">✕</b><div class="txt" contenteditable="true" spellcheck="false"></div>';
+  const t=tb.querySelector(".txt");t.textContent=a.text;t.style.fontSize=a.size*pg.s+"px";t.style.color=a.color;
+  t.oninput=()=>{a.text=t.innerText;dirty=true};t.onfocus=()=>select(a.id);
+  tb.onpointerdown=()=>select(a.id);
+  tb.querySelector(".rm").onpointerdown=e=>{e.stopPropagation();remove(a.id)};
+  tb.querySelector(".mv").onpointerdown=e=>{e.preventDefault();e.stopPropagation();select(a.id);startDrag(e,a)};
+  pg.tl.append(tb);return t;
 }
 
-function select(id) {
-  selectedId = id;
-  anns.forEach(a => a.el.classList.toggle("sel", a.id === id));
+function startDrag(e,a){
+  const s=pages[a.page].s,sx=e.clientX,sy=e.clientY,o=JSON.parse(JSON.stringify(a));
+  const mv=ev=>{
+    const dx=(ev.clientX-sx)/s,dy=(ev.clientY-sy)/s;
+    ["x","x1","x2"].forEach(k=>{if(k in o)a[k]=o[k]+dx});
+    ["y","y1","y2"].forEach(k=>{if(k in o)a[k]=o[k]+dy});
+    if(o.pts)a.pts=o.pts.map(p=>[p[0]+dx,p[1]+dy]);
+    draw(a);dirty=true;
+  };
+  const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up)};
+  document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
 }
 
-function removeAnn(id) {
-  const a = getAnn(id);
-  if (!a) return;
-  a.el.remove();
-  anns = anns.filter(x => x.id !== id);
-  if (selectedId === id) selectedId = null;
-  renderHideList();
+/* ---------- manage items ---------- */
+function add(a,focus){
+  a.id=nextId++;a.active=true;a.sw=a.sw||+$("#sw").value;
+  anns.push(a);selId=a.id;dirty=true;
+  const r=draw(a);if(focus&&r)r.focus();renderHide();
 }
-
-$("#undo").addEventListener("click", () => {
-  if (anns.length) removeAnn(anns[anns.length - 1].id);
-});
-$("#delete").addEventListener("click", () => {
-  if (selectedId) removeAnn(selectedId);
-});
-document.addEventListener("keydown", e => {
-  if (e.key === "Delete" && selectedId && !document.activeElement.isContentEditable) {
-    removeAnn(selectedId);
-  }
-});
-
-/* change colors/size of the selected item */
-function updateSelected(fn) {
-  const a = getAnn(selectedId);
-  if (a) { fn(a); position(a); }
+function select(id){
+  selId=id;
+  document.querySelectorAll(".ann").forEach(n=>n.classList.toggle("sel",+n.dataset.id===id));
+  const a=anns.find(x=>x.id===id);
+  if(a){$("#color").value=a.color;if(a.sw)$("#sw").value=a.sw;if(a.size)$("#fsize").value=a.size}
 }
-$("#textColor").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "text") a.color = e.target.value; }));
-$("#textSize").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "text") a.size = +e.target.value || 16; }));
-$("#hlColor").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "highlight") a.color = e.target.value; }));
-$("#hideColor").addEventListener("input", e =>
-  updateSelected(a => { if (a.type === "hide") a.color = e.target.value; }));
+function remove(id){
+  document.querySelectorAll(`[data-id="${id}"]`).forEach(n=>n.remove());
+  anns=anns.filter(x=>x.id!==id);if(selId===id)selId=null;dirty=true;renderHide();
+}
+const undo=()=>{if(anns.length)remove(anns[anns.length-1].id)};
+$("#undo").onclick=undo;$("#del").onclick=()=>{if(selId)remove(selId)};
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".ann,header,.sub,.rail,#hidepanel"))select(null)});
 
-/* ---------- hide / show list ---------- */
-function renderHideList() {
-  const hides = anns.filter(a => a.type === "hide");
-  $("#hidebar").style.display = hides.length ? "block" : "none";
-  const box = $("#hideitems");
-  box.innerHTML = "";
-  hides.forEach((a, i) => {
-    const item = document.createElement("div");
-    item.className = "item";
-    const label = document.createElement("span");
-    label.textContent = `পেজ ${a.page + 1}, বক্স ${i + 1}: ${a.active ? "লুকানো আছে" : "দেখা যাচ্ছে"}`;
-    label.style.cursor = "pointer";
-    label.addEventListener("click", () => {
-      a.el.scrollIntoView({ behavior: "smooth", block: "center" });
-      select(a.id);
-    });
-    const btn = document.createElement("button");
-    btn.textContent = a.active ? "দেখাও" : "লুকাও";
-    btn.addEventListener("click", () => {
-      a.active = !a.active;
-      position(a);
-      renderHideList();
-    });
-    item.append(label, btn);
-    box.append(item);
+const edit=fn=>{const a=anns.find(x=>x.id===selId);if(a){fn(a);draw(a);dirty=true}};
+$("#color").oninput=e=>edit(a=>a.color=e.target.value);
+$("#sw").oninput=e=>edit(a=>{if(a.sw)a.sw=+e.target.value});
+$("#fsize").oninput=e=>edit(a=>{if(a.type==="text")a.size=+e.target.value||18});
+
+/* ---------- hide / reveal panel ---------- */
+function renderHide(){
+  const hs=anns.filter(a=>a.type==="hide"),box=$("#hl");
+  $("#hidepanel").style.display=hs.length?"block":"none";box.innerHTML="";
+  hs.forEach((a,i)=>{
+    const r=document.createElement("div");r.className="row";
+    r.innerHTML=`<span>Page ${a.page+1} · Box ${i+1}: ${a.active?"hidden":"visible"}</span>`;
+    const b=document.createElement("button");b.textContent=a.active?"Reveal":"Hide";
+    b.onclick=()=>{a.active=!a.active;draw(a);renderHide()};
+    r.append(b);box.append(r);
   });
 }
 
 /* ---------- save ---------- */
-async function textToPng(text, color, size) {
-  const S = 3;                       // sharper image
-  const lh = size * 1.5 * S;
-  const font = `${size * S}px "Noto Sans Bengali", Arial, sans-serif`;
-  try { await document.fonts.load(font, text); } catch (e) {}
-  const lines = text.split("\n");
-  const c = document.createElement("canvas");
-  let ctx = c.getContext("2d");
-  ctx.font = font;
-  const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
-  c.width = Math.ceil(widest + 4 * S);
-  c.height = Math.ceil(lh * lines.length);
-  ctx = c.getContext("2d");
-  ctx.font = font;
-  ctx.fillStyle = color;
-  ctx.textBaseline = "middle";
-  lines.forEach((l, i) => ctx.fillText(l, 2 * S, lh * (i + 0.5)));
-  const blob = await new Promise(res => c.toBlob(res, "image/png"));
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width / S, h: c.height / S };
+async function textToPng(text,color,size){
+  const S=3,lh=size*1.5*S,font=`${size*S}px "Noto Sans Bengali",Inter,Arial,sans-serif`;
+  try{await document.fonts.load(font,text)}catch(e){}
+  const lines=text.split("\n"),c=document.createElement("canvas");let x=c.getContext("2d");x.font=font;
+  const wide=Math.max(...lines.map(l=>x.measureText(l).width));
+  c.width=Math.ceil(wide+4*S);c.height=Math.ceil(lh*lines.length);
+  x=c.getContext("2d");x.font=font;x.fillStyle=color;x.textBaseline="middle";
+  lines.forEach((l,i)=>x.fillText(l,2*S,lh*(i+.5)));
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  return{bytes:new Uint8Array(await blob.arrayBuffer()),w:c.width/S,h:c.height/S};
 }
 
-$("#save").addEventListener("click", async () => {
-  if (!pdfBytes) { alert("আগে একটা PDF খোলো।"); return; }
-  const btn = $("#save");
-  btn.disabled = true; btn.textContent = "সেভ হচ্ছে...";
-  try {
-    const { PDFDocument, rgb } = PDFLib;
-    const doc = await PDFDocument.load(pdfBytes);
-    for (const a of anns) {
-      const page = doc.getPage(a.page);
-      const H = page.getHeight();
-      if (a.type === "text") {
-        const t = (a.text || "").replace(/\s+$/, "");
-        if (!t.trim()) continue;
-        const img = await textToPng(t, a.color, a.size);
-        const png = await doc.embedPng(img.bytes);
-        page.drawImage(png, { x: a.x, y: H - a.y - img.h, width: img.w, height: img.h });
-      } else {
-        if (a.type === "hide" && !a.active) continue;
-        const c = hexToRgb(a.color);
-        page.drawRectangle({
-          x: a.x, y: H - a.y - a.h, width: a.w, height: a.h,
-          color: rgb(c.r / 255, c.g / 255, c.b / 255),
-          opacity: a.type === "highlight" ? 0.4 : 1
-        });
+async function save(){
+  if(!pdfBytes)return;
+  const btn=$("#save");btn.disabled=true;btn.textContent="Saving...";
+  try{
+    const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
+    for(const a of anns){
+      const pg=doc.getPage(a.page),H=pages[a.page].h;
+      if(a.type==="text"){
+        const t=(a.text||"").replace(/\s+$/,"");if(!t.trim())continue;
+        const im=await textToPng(t,a.color,a.size),png=await doc.embedPng(im.bytes);
+        pg.drawImage(png,{x:a.x,y:H-a.y-im.h,width:im.w,height:im.h});
+      }else if(a.type==="highlight"){
+        pg.drawRectangle({x:a.x,y:H-a.y-a.h,width:a.w,height:a.h,color:hexRgb(a.color),opacity:.4});
+      }else if(a.type==="hide"){
+        if(a.active)pg.drawRectangle({x:a.x,y:H-a.y-a.h,width:a.w,height:a.h,color:hexRgb(a.color)});
+      }else if(a.type==="ellipse"){
+        pg.drawEllipse({x:a.x+a.w/2,y:H-a.y-a.h/2,xScale:a.w/2,yScale:a.h/2,borderColor:hexRgb(a.color),borderWidth:a.sw});
+      }else{
+        pg.drawSvgPath(pathD(a),{x:0,y:H,borderColor:hexRgb(a.color),borderWidth:a.sw,borderLineCap:PDFLib.LineCapStyle.Round});
       }
     }
-    const out = await doc.save();
-    if (fileHandle) {
-      // Chrome/Edge: ager sei file ei save hoy, notun file toiri hoy na
-      const w = await fileHandle.createWritable();
-      await w.write(out);
-      await w.close();
-    } else {
-      // onno browser: same naame download hoy
-      const url = URL.createObjectURL(new Blob([out], { type: "application/pdf" }));
-      const link = document.createElement("a");
-      link.href = url; link.download = fileName;
-      document.body.append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const out=await doc.save();
+    if(fileHandle){const w=await fileHandle.createWritable();await w.write(out);await w.close()}
+    else{
+      const url=URL.createObjectURL(new Blob([out],{type:"application/pdf"}));
+      const l=document.createElement("a");l.href=url;l.download=fileName;document.body.append(l);l.click();l.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);
     }
-    pdfBytes = out;          // porer edit save hole ei version er upor-i hobe
-    await loadPdf();
-  } catch (err) {
-    console.error(err);
-    alert("সেভ করতে সমস্যা হয়েছে। আবার চেষ্টা করো।");
-  }
-  btn.disabled = false; btn.textContent = "PDF সেভ করো";
-});
+    pdfBytes=out;pdfDoc=await pdfjsLib.getDocument({data:out.slice()}).promise;
+    anns=[];selId=null;dirty=false;await renderPages();
+    toast(fileHandle?"Saved to the same file ✔":"Saved as "+fileName+" ✔");
+  }catch(err){console.error(err);toast("Save failed: "+err.message)}
+  btn.disabled=false;btn.textContent="Save";
+}
+$("#save").onclick=save;
 </script>
 </body>
 </html>
